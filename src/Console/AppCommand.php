@@ -26,7 +26,7 @@ class AppCommand extends InstallCommand
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         $this->addConfig();
         $this->initAdminDirectory();
@@ -58,7 +58,7 @@ class AppCommand extends InstallCommand
      *
      * @return void
      */
-    protected function setDirectory()
+    protected function setDirectory(): void
     {
         $this->directory = app_path($this->argument('name'));
     }

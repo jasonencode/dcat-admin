@@ -93,7 +93,7 @@ class Admin
      * @param  Closure|null  $builder
      * @return Menu
      */
-    public static function menu(Closure $builder = null): Menu
+    public static function menu(?Closure $builder = null): Menu
     {
         $menu = app('admin.menu');
 
@@ -161,7 +161,7 @@ class Admin
      * @param  Closure|null  $builder
      * @return Navbar
      */
-    public static function navbar(Closure $builder = null): Navbar
+    public static function navbar(?Closure $builder = null): Navbar
     {
         $navbar = app('admin.navbar');
 
@@ -209,7 +209,7 @@ class Admin
      * @param  Closure|null  $builder
      * @return SectionManager
      */
-    public static function section(Closure $builder = null): SectionManager
+    public static function section(?Closure $builder = null): SectionManager
     {
         $manager = app('admin.sections');
 
@@ -499,7 +499,7 @@ class Admin
      * @param  array|null  $variables
      * @return string
      */
-    public static function jsVariables(array $variables = null): string
+    public static function jsVariables(?array $variables = null): string
     {
         $jsVariables = static::context()->jsVariables ?: [];
 

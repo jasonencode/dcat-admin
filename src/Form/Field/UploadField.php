@@ -247,7 +247,7 @@ trait UploadField
      * @param  string|null  $name
      * @return $this
      */
-    public function move(Closure|string $directory, string $name = null): static
+    public function move(Closure|string $directory, ?string $name = null): static
     {
         $this->dir($directory);
 

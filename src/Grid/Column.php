@@ -304,7 +304,7 @@ class Column
      *         ->modal()
      *
      */
-    public function if(Closure $condition = null)
+    public function if(?Closure $condition = null)
     {
         $condition = $condition ?: function ($column) {
             return $column->getValue();

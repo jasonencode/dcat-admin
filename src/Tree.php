@@ -575,7 +575,7 @@ class Tree implements Renderable
      * @param  array|string|Closure|AbstractTool|Htmlable|Renderable|null  $callback
      * @return $this|Tools
      */
-    public function tools(AbstractTool|Renderable|Htmlable|array|string|Closure $callback = null): Tools|static
+    public function tools(AbstractTool|Renderable|Htmlable|array|string|Closure|null $callback = null): Tools|static
     {
         if ($callback === null) {
             return $this->tools;

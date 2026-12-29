@@ -51,7 +51,7 @@ class Application
         return array_filter($this->getApps());
     }
 
-    public function switch(string $app = null): void
+    public function switch(?string $app = null): void
     {
         $this->withName($app);
 
