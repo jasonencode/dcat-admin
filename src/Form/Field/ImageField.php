@@ -6,6 +6,7 @@ use Dcat\Admin\Exception\AdminException;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 trait ImageField
@@ -25,8 +26,56 @@ trait ImageField
     protected array $thumbnails = [];
 
     protected static array $interventionAlias = [
-        'filling' => 'fill',
+        'filling'   => 'fill',
+        'greyscale' => 'grayscale',
     ];
+
+    /**
+     * Create a new image manager instance.
+     *
+     * @return ImageManager
+     */
+    protected function createImageManager(): ImageManager
+    {
+        return new ImageManager(new Driver());
+    }
+
+    /**
+     * Read an image from the given source.
+     *
+     * Intervention Image 4.x replaces `read()` with `decode()`.
+     *
+     * @param  ImageManager  $manager
+     * @param  mixed  $source
+     * @return mixed
+     */
+    protected function readImage(ImageManager $manager, mixed $source): mixed
+    {
+        return method_exists($manager, 'read')
+            ? $manager->read($source)
+            : $manager->decode($source);
+    }
+
+    /**
+     * Resolve an Intervention call for the installed major version.
+     *
+     * @param  ImageInterface  $image
+     * @param  string  $method
+     * @param  array  $arguments
+     * @return array
+     */
+    protected function resolveInterventionCall(ImageInterface $image, string $method, array $arguments): array
+    {
+        if (method_exists($image, $method)) {
+            return [$method, $arguments];
+        }
+
+        if ($method === 'flop' && method_exists($image, 'flip')) {
+            return ['flip', [\Intervention\Image\Direction::VERTICAL]];
+        }
+
+        return [static::$interventionAlias[$method] ?? $method, $arguments];
+    }
 
     /**
      * Execute Intervention calls.
@@ -38,17 +87,16 @@ trait ImageField
     public function callInterventionMethods(string $target, string $mime): string
     {
         if (! empty($this->interventionCalls)) {
-            $manager = new ImageManager(new Driver());
-            $image = $manager->read($target);
+            $manager = $this->createImageManager();
+            $image = $this->readImage($manager, $target);
 
             foreach ($this->interventionCalls as $call) {
-                $image = call_user_func_array(
-                    [$image, $call['method']],
-                    $call['arguments']
-                );
+                [$method, $arguments] = $this->resolveInterventionCall($image, $call['method'], $call['arguments']);
+
+                $image = call_user_func_array([$image, $method], $arguments);
             }
 
-            $image->save($target);
+            file_put_contents($target, (string) $image->encode());
         }
 
         return $target;
@@ -74,7 +122,7 @@ trait ImageField
         }
 
         $this->interventionCalls[] = [
-            'method'    => static::$interventionAlias[$method] ?? $method,
+            'method'    => $method,
             'arguments' => $arguments,
         ];
 
@@ -87,7 +135,7 @@ trait ImageField
      * @param  int|null  $height
      * @return $this
      */
-    public function thumbnail(array|string $name, int $width = null, int $height = null): static
+    public function thumbnail(array|string $name, ?int $width = null, ?int $height = null): static
     {
         if (func_num_args() == 1 && is_array($name)) {
             foreach ($name as $key => $size) {
@@ -149,13 +197,13 @@ trait ImageField
      */
     protected function uploadAndDeleteOriginalThumbnail(UploadedFile $file): static
     {
-        $manager = new ImageManager(new Driver());
+        $manager = $this->createImageManager();
 
         foreach ($this->thumbnails as $name => $size) {
             $ext    = pathinfo($this->name, PATHINFO_EXTENSION);
             $path   = Str::replaceLast('.'.$ext, '', $this->name);
             $path   = $path.'-'.$name.'.'.$ext;
-            $image  = $manager->read($file);
+            $image  = $this->readImage($manager, $file);
             $action = $size[2] ?? 'scale';
             $image->$action($size[0], $size[1]);
 
